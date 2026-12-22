@@ -1,247 +1,395 @@
-import commits from './data/tracks.json';
-import { work, type Tone } from './data/work.ts';
-import { Director, type Stand, type World } from './director.ts';
-import { settle, smooth, type Vec3 } from './gl/math.ts';
-import { Ballast } from './scenes/ballast.ts';
-import { Ciphervale } from './scenes/ciphervale.ts';
-import { Hushcurve } from './scenes/hushcurve.ts';
-import { Maybee } from './scenes/maybee.ts';
-import { Meson } from './scenes/meson.ts';
-import { Orvane } from './scenes/orvane.ts';
-import { Patinaa } from './scenes/patinaa.ts';
-import type { Scene } from './scenes/scene.ts';
-import { Signed } from './scenes/signed.ts';
-import { Tracks, type Commit } from './scenes/tracks.ts';
-import { Veiling } from './scenes/veiling.ts';
-import { Lettering } from './ui/lettering.ts';
-import { StringNav } from './ui/string-nav.ts';
-import { Wordmark } from './ui/wordmark.ts';
+import './style.css';
+import gsap from 'gsap';
+import Lenis from 'lenis';
+import { Raycaster, Vector2, Vector3 } from 'three';
+import { ledger } from './chain.ts';
+import { products } from './data/facts.ts';
+import { at, compose, front, plan, productAt, type Scene, total } from './director.ts';
+import { type Finish, finishes } from './finishes.ts';
+import { Frames, type Range } from './frames.ts';
+import type { Part } from './scene/device.ts';
+import { start, type State, World } from './scene/world.ts';
 
 const root = document.documentElement;
-const find = <T extends HTMLElement = HTMLElement>(what: string, within: ParentNode = document) => within.querySelector<T>(what)!;
-const count = (v: number) => Math.round(v).toLocaleString('en-US');
+const $ = <T extends Element>(q: string) => document.querySelector<T>(q)!;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const count = products.length;
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-const TONES: Record<Tone, string> = { light: '#eef1ff', dark: '#17130c' };
-
-/** Ink colours for the tracks, dark enough to read on the pale plate. */
-const INKS: Record<string, string> = {
-  Veiling: '#3a2fc4', Orvane: '#c21d12', CipherVale: '#b85c00', maybee: '#a87b00', patinaa: '#0b7d5e', hushcurve: '#1d1a12', ballast: '#0b6a86',
-};
-
-const nav = new StringNav(find('.string'));
-const canvas = find<HTMLCanvasElement>('#field');
-const fallFlat = () => {
-  root.classList.replace('live', 'flat');
-  // Whatever was placed by hand goes back into the document.
-  for (const el of document.querySelectorAll('header, .stage, .hero .lead, .pieces li')) el.removeAttribute('style');
-};
-canvas.addEventListener('webglcontextlost', fallFlat);
-const director = Director.open(canvas);
-if (director) begin(director);
-else fallFlat();
-
-function begin(director: Director) {
-  const gl = director.context;
-  const hero = find('.hero');
-  const tell = (id: string, html: string) => {
-    find(`#${id} .read`).innerHTML = html;
-  };
-
-  // The first screen.
-  const next = { colors: ['#ffffff', '#9fb0ff'] as [string, string], home: [0.8, -0.2] as [number, number], lean: 2.2 };
-  const meson = new Meson(gl, [...work, next], {
-    onBreak(where) {
-      hero.classList.add('snapped');
-      wordmark.jolt();
-      director.jolt(where, 9);
-    },
-  });
-  const title = new Lettering(gl, 'MezonQuark', 0.12);
-  const wordmark = new Wordmark(title);
-  const gauge = find('.gauge');
-  const pieces = [...hero.querySelectorAll<HTMLElement>('.pieces li')];
-  const opening = [...hero.querySelectorAll<HTMLElement>('.lead, .tale')];
-
-  // Seven projects, each with its own machine.
-  const hushcurve = new Hushcurve(gl);
-  hushcurve.onTrade = ({ buy, tokens, quote, yours }) =>
-    tell('hushcurve', `${yours ? 'That was you, and nobody can tell. ' : ''}<b class="bar" role="img" aria-label="Somebody"></b> ${buy ? 'bought' : 'sold'} ${count(tokens)} tokens for ${quote.toFixed(2)} STRK.`);
-
-  const ciphervale = new Ciphervale(gl);
-  ciphervale.onRound = (round) => {
-    if (round.kind === 'open') tell('ciphervale', 'Every vote goes in sealed.');
-    else if (round.kind === 'counting') tell('ciphervale', 'Counting them without opening them.');
-    else tell('ciphervale', `Seat ${round.seat} is out, and was ${round.role}. How anybody voted stays sealed.`);
-  };
-  tell('ciphervale', 'Every vote goes in sealed.');
-
-  const veiling = new Veiling(gl);
-  veiling.onStep = (step) => {
-    if (step.kind === 'ready') tell('veiling', `${step.bids} sealed bids are waiting.`);
-    else if (step.kind === 'ask') tell('veiling', `Would they still take everything at ${step.price}? ${step.covered ? 'Yes, so go higher.' : 'No, so go lower.'}`);
-    else tell('veiling', `Every winner pays ${step.price}. ${step.winners} of ${step.bids} bids won, and none had to be opened to find that out.`);
-  };
-  tell('veiling', '32 sealed bids are waiting.');
-
-  const patinaa = new Patinaa(gl);
-  patinaa.onStrike = (plate) => tell('patinaa', `This is plate ${plate}. The same number always cuts the same plate.`);
-  tell('patinaa', 'Same number, same plate, every time.');
-
-  const ballast = new Ballast(gl);
-  const maybee = new Maybee(gl);
-  const orvane = new Orvane(gl);
-  orvane.onGuard = ({ kind, now, floor }) =>
-    tell('orvane', kind === 'open' ? `You would get ${now.toFixed(2)}, and never less than ${floor.toFixed(2)}.` : `The price moved: you would now get ${now.toFixed(2)} instead of at least ${floor.toFixed(2)}. Nothing was sent.`);
-
-  const list = commits.commits as Commit[];
-  const tint = (repo: string) => work.find((w) => w.repo === repo)?.colors ?? ['#40505c', '#40505c'];
-  const tracks = new Tracks(gl, list, commits.repos.map((repo) => INKS[repo] ?? tint(repo)[0]));
-  let picked: string | null = null;
-  tracks.onPick = (i) => {
-    const c = i === null ? null : list[i]!;
-    picked = c && `https://github.com/${commits.owner}/${commits.repos[c[0]]}/commit/${c[1]}`;
-    const day = c && new Date(`${c[2]}T12:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    find('.picked').textContent = c ? `${commits.repos[c[0]]}, ${day}. ${c[3]}` : `${list.length} commits. Point at one.`;
-  };
-  tracks.onPick(null);
-  tracks.press = () => {
-    if (picked) open(picked, '_blank', 'noopener');
-    return !!picked;
-  };
-  tracks.cursor = () => (picked ? 'pointer' : undefined);
-
-  // Names for the bursts, each in the ink of its tracks.
-  const names = find('.bursts');
-  const bursts = work.map((w) => {
-    const name = document.createElement('b');
-    name.textContent = w.name;
-    name.style.color = INKS[w.repo]!;
-    names.append(name);
-    return { name, at: tracks.sources[commits.repos.indexOf(w.repo)]! };
-  });
-
-  const signed = new Signed(gl);
-
-  const world = (id: string, scene: Scene, lettering?: Lettering, stand?: World['stand']): World => {
-    const section = document.getElementById(id)!;
-    return { section, scene, lettering, stand: stand ?? (() => standOf(section)) };
-  };
-  const worlds = [
-    world('top', meson, title, (page) => {
-      const margin = find('.hero .lead').offsetLeft;
-      return { x: page.width / 2, hang: 0.5, baseline: page.height * 0.925, size: Math.min((page.width - margin * 2) / 7.02, page.height * 0.36) };
-    }),
-    ...work.map((w, i) => world(w.id, [hushcurve, ciphervale, veiling, patinaa, ballast, maybee, orvane][i]!, new Lettering(gl, w.name))),
-    world('tracks', tracks, new Lettering(gl, 'Tracks')),
-    world('burak', signed),
-  ];
-
-  director.onPlace = (index) => (nav.current = index);
-
-  const header = find('header');
-  const boxes = [...document.querySelectorAll<HTMLElement>('[data-inside]')];
-  const stats = find('.stats'), threads = find('.threads');
-  const last = worlds.at(-1)!.section;
-  let said = 0, heeled = false, shown = false, inside = 0;
-
-  director.onFrame = (frames, dt) => {
-    const { place, camera } = director;
-    const [width, height] = [root.clientWidth, innerHeight];
-    const here = Math.floor(place), local = frames[0]!.local;
-    // A label stays with its threads while the rest of its page scrolls.
-    const pin = (label: HTMLElement, at: Vec3, page: number, lower = 0) => {
-      const [x, y] = camera.project(at);
-      label.style.transform = `translate(${((x * 0.5 + 0.5) * width).toFixed(1)}px, ${((0.5 - y * 0.5 + lower) * height - director.stageTop(page)).toFixed(1)}px)`;
-    };
-    // The old text is gone before it can slide under the header.
-    worlds.forEach(({ section }, i) => {
-      const seen = i === here ? (1 - smooth(0.04, i ? 0.4 : 0.2, director.turn)).toFixed(2) : '1';
-      if (section.dataset.seen === seen) return;
-      section.dataset.seen = seen;
-      find('.stage', section).style.opacity = seen;
-    });
-    // Whatever stays in place takes the colour of the page behind it.
-    const edge = (1 - director.turn) * height, tones = [here, here + 1].map((i) => TONES[worlds[Math.min(i, worlds.length - 1)]!.section.dataset.tone as Tone]);
-    header.style.color = tones[edge < 44 ? 1 : 0]!;
-    nav.paint(tones[0]!, tones[1]!, edge);
-    nav.step(dt);
-    const parts = here === worlds.length - 1 ? ['hard', 'says'] : ['says', 'hard'];
-    worlds[here]!.section.dataset.part = parts[local > 0.5 ? 1 : 0];
-    if (worlds[here + 1]) worlds[here + 1]!.section.dataset.part = here + 1 === worlds.length - 1 ? 'hard' : 'says';
-    inside = settle(inside, place > worlds.length - 1.3 && last.dataset.part === 'hard' ? 1 : 0, 7, dt);
-
-    if (place < 1) {
-      // These lines start right below the header, so they have to hurry.
-      for (const p of opening) p.style.opacity = (1 - smooth(0, 0.1, director.turn)).toFixed(2);
-      // Scrolled back up after the break: start again with one meson.
-      if (meson.broken && meson.since > 3 && local < 0.01 && pulled) {
-        pulled = false;
-        meson.mend();
-        hero.classList.remove('snapped');
-      }
-      if (local > 0.2) pulled = true;
-      wordmark.step(dt, meson.tension, (t) => meson.swing(t));
-      if (meson.broken) {
-        pieces.forEach((li, i) => pin(li, meson.under(i), 0));
-      } else {
-        pin(gauge, meson.middle, 0, 0.115);
-        const text = `${meson.separation.toFixed(2)} fm apart, ${meson.tension > 0.12 ? 'still ' : ''}16 tonnes of pull`;
-        if (gauge.textContent !== text) gauge.textContent = text;
-      }
+/** Follows a target like something with weight. */
+class Spring {
+  speed = 0;
+  constructor(
+    public value: number,
+    private rate: number,
+    private damping = 1,
+  ) {}
+  to(target: number, dt: number) {
+    const steps = Math.max(1, Math.ceil(dt / 0.008));
+    const h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      this.speed += (this.rate ** 2 * (target - this.value) - 2 * this.damping * this.rate * this.speed) * h;
+      this.value += this.speed * h;
     }
-
-    if (Math.abs(place - 8) < 1) {
-      names.style.opacity = smooth(7.75, 8, place).toFixed(2);
-      for (const { name, at } of bursts) pin(name, [at[0], at[1] - 0.42, 0], 8);
-    }
-
-    said += dt;
-    if (said < 0.12) return;
-    said = 0;
-    const heel = Math.abs((ballast.tilt[0] * 180) / Math.PI);
-    if (heel > 25) heeled = true;
-    if (Math.abs(place - 5) < 0.5) tell('ballast', heel > 12 ? `Leaning ${heel.toFixed(0)} degrees.` : heeled ? 'It came back. The weight is below the water.' : '');
-    if (Math.abs(place - 6) < 0.5) {
-      const right = Math.round(1000 * maybee.odds);
-      tell('maybee', `Right is ${Math.round(maybee.odds * 100)}% likely at every fork, so 10 points on right would pay ${Math.floor((10 * 1010) / (right + 10))}.`);
-    }
-    if (place > worlds.length - 1.5) {
-      threads.textContent = count(director.threads);
-      stats.textContent = `${count(director.threads * 256)} points, ${Math.round(director.stats.fps)} times a second`;
-    }
-  };
-
-  director.onDrawn = () => {
-    if (!shown) root.classList.add('drawn');
-    shown = true;
-    if (inside < 0.01) return;
-    for (const box of boxes) director.peek(box.dataset.inside as 'place' | 'speed', box.getBoundingClientRect(), inside);
-  };
-
-  let pulled = false;
-  document.fonts.ready.then(() => director.measure());
-  director.start(worlds);
-  if (import.meta.env.DEV) {
-    // Lets a test go somewhere and skip ahead without waiting for the screen.
-    const run = (seconds: number) => {
-      const from = performance.now();
-      for (let i = 1; i <= seconds * 60; i++) director.draw(from + (i * 1000) / 60);
-    };
-    const go = (id: string, part = 0, seconds = 5) => {
-      const s = document.getElementById(id)!;
-      root.style.scrollBehavior = 'auto';
-      scrollTo(0, s.offsetTop + 4 + part * (s.offsetHeight - innerHeight - 8));
-      run(seconds);
-    };
-    Object.assign(window, { director, meson, worlds, run, go });
+    return this.value;
+  }
+  jump(target: number) {
+    this.value = target;
+    this.speed = 0;
   }
 }
 
-/** On the left a name stands on the margin. On the right it is stretched to the column of text below it. */
-function standOf(section: HTMLElement): Stand {
-  const name = find('.name', section), size = parseFloat(getComputedStyle(name).fontSize);
-  const stand = { x: name.offsetLeft, hang: 0, baseline: name.offsetTop + size * 0.98, size } as const;
-  if (!section.classList.contains('right')) return stand;
-  const { offsetLeft: x, offsetWidth: width } = find('.hard', section);
-  return { ...stand, x, width };
+function dress(finish: Finish) {
+  root.dataset.finish = finish.id;
+  const set = (name: string, value: string) => root.style.setProperty(name, value);
+  set('--ground', finish.ground);
+  set('--ink', finish.ink);
+  set('--soft', finish.soft);
+  set('--line', finish.line);
+  set('--accent', finish.accent);
+  set('--on-accent', finish.onAccent);
+  $<HTMLMetaElement>('meta[name="theme-color"]').content = finish.ground;
 }
+
+const saved = () => finishes.find((f) => f.id === localStorage.getItem('finish')) ?? finishes[0]!;
+
+async function begin() {
+  await Promise.all(
+    ['500 40px "Instrument Sans Variable"', '600 40px "Instrument Sans Variable"', '500 40px "Geist Mono Variable"'].map((f) =>
+      document.fonts.load(f, 'MezonQuark 0123'),
+    ),
+  );
+  let finish = saved();
+  dress(finish);
+  const world = new World($('#stage'), finish);
+  products.forEach((p, i) => void world.screen.still(i + 1, `/screens/${p.id}.webp`).catch(() => {}));
+  const film = (i: number) => {
+    if (!calm) world.screen.film(i + 1, `/films/${products[i]!.id}.mp4`);
+  };
+  // starting the first decoder drops frames, so it happens behind the start screen
+  film(1);
+
+  root.classList.add('staged');
+  for (const el of document.querySelectorAll<HTMLElement>('[data-scene]')) {
+    el.style.setProperty('--length', String(plan[el.dataset.scene as Scene]));
+  }
+
+  const { s, tl } = compose();
+  const check = ledger($('.ledger'));
+
+  const ranges: Range[] = [];
+  for (const el of document.querySelectorAll<HTMLElement>('[data-scene]')) {
+    const scene = el.dataset.scene as Scene;
+    const frames = [...el.querySelectorAll<HTMLElement>('.frame')];
+    if (scene === 'products') {
+      frames.forEach((f, i) => ranges.push({ el: f, from: at.products + i - 0.18, to: at.products + i + 0.8 }));
+      continue;
+    }
+    const first = scene === 'hero';
+    const wait = { stack: 0.35, work: 0.62, proof: 0.12, hire: 0.1 }[scene as string] ?? 0.12;
+    ranges.push({
+      el: frames[0]!,
+      from: first ? -1 : at[scene] + wait,
+      to: scene === 'hire' ? 99 : at[scene] + plan[scene] - (first ? 0.72 : scene === 'work' ? 0.2 : 0.34),
+    });
+  }
+  const frames = new Frames(ranges);
+
+  /* scrolling */
+  history.scrollRestoration = 'manual';
+  const lenis = new Lenis({ lerp: calm ? 1 : 0.11, wheelMultiplier: 0.9, autoRaf: false });
+  const goal: Record<string, number> = {
+    top: 0,
+    stack: at.stack + 0.55,
+    interface: at.interface + 0.6,
+    backend: at.backend + 0.6,
+    'smart-contracts': at.chip + 0.55,
+    cryptography: at.crypto + 0.55,
+    networks: at.coil + 0.6,
+    work: at.products + 0.2,
+    contracts: at.proof + 0.65,
+    hire: at.hire + 0.9,
+    ...Object.fromEntries(products.map((p, i) => [p.id, at.products + i + 0.2])),
+  };
+  const travel = (id: string, instant = false) => {
+    const t = goal[id];
+    if (t === undefined) return false;
+    const distance = Math.abs(t - lenis.scroll / innerHeight);
+    lenis.scrollTo(t * innerHeight, {
+      immediate: instant || calm,
+      duration: clamp(0.9 + distance * 0.16, 1, 3),
+      easing: (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2),
+    });
+    return true;
+  };
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+    if (!a || !travel(a.hash.slice(1))) return;
+    e.preventDefault();
+    history.replaceState(null, '', a.hash === '#top' ? location.pathname : a.hash);
+  });
+  document.addEventListener('focusin', (e) => {
+    const frame = (e.target as Element).closest<HTMLElement>('.frame');
+    if (!frame || frame.classList.contains('on')) return;
+    travel(frame.id || frame.closest('section')!.id);
+  });
+
+  /* wall, picture size and quality */
+  const words = [['Web3 full-stack', 'developer'], [`${count} products`], ...products.map((p) => [p.name]), ['Hire me']];
+  const ratios = [Math.min(devicePixelRatio, 2), 1.5, 1.25, 1, 0.8].filter((r, i, all) => i === 0 || r < all[0]!);
+  let quality = 0;
+  const fit = () => {
+    const [w, h] = [innerWidth, innerHeight];
+    world.size(w, h, ratios[quality]!);
+    world.stage.write(words, w / h);
+    world.aim({ ...start, ...front });
+    world.stage.fit(world.camera);
+    const svg = $('.leads');
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  };
+  fit();
+  let later = 0;
+  addEventListener('resize', () => {
+    clearTimeout(later);
+    later = window.setTimeout(fit, 120);
+  });
+
+  /* finishes */
+  const picker = $('.finish');
+  for (const f of finishes) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.ariaLabel = f.name;
+    b.style.setProperty('--swatch', f.shell);
+    b.ariaPressed = String(f === finish);
+    b.addEventListener('click', () => {
+      finish = f;
+      localStorage.setItem('finish', f.id);
+      dress(f);
+      world.paint(f);
+      for (const o of picker.children) o.ariaPressed = String(o === b);
+    });
+    picker.append(b);
+  }
+
+  /* pointer */
+  const mouse = { x: 0, y: 0 };
+  const eye = { x: new Spring(0, 5), y: new Spring(0, 5) };
+  const ray = new Raycaster();
+  const handle = world.device.handle();
+  const overDial = (e: PointerEvent) => {
+    ray.setFromCamera(new Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), world.camera);
+    handle.visible = true;
+    const hit = ray.intersectObject(handle).length > 0;
+    handle.visible = false;
+    return hit;
+  };
+  let holding = false;
+  let held = 0;
+  let signed = false;
+  addEventListener('pointermove', (e) => {
+    mouse.x = (e.clientX / innerWidth) * 2 - 1;
+    mouse.y = (e.clientY / innerHeight) * 2 - 1;
+    const useful = productAt(t) >= 0 || t > at.hire + 0.3;
+    document.body.style.cursor = useful && overDial(e) ? 'pointer' : '';
+  });
+  addEventListener('pointerdown', (e) => {
+    if ((e.target as Element).closest('a, button') || !overDial(e)) return;
+    if (t > at.hire + 0.3) holding = true;
+    const i = productAt(t);
+    if (i >= 0) travel(products[i + 1]?.id ?? 'contracts');
+  });
+  for (const type of ['pointerup', 'pointercancel', 'blur'] as const) addEventListener(type, () => (holding = false));
+
+  /* labels of the open device */
+  const tags = [...document.querySelectorAll<HTMLElement>('[data-tags] li')].map((li) => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('pathLength', '1');
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    dot.setAttribute('r', '3.5');
+    g.append(path, dot);
+    $('.leads').append(g);
+    return { li, g, path, dot, anchor: world.device.anchors[li.dataset.part as Part] };
+  });
+  const spot = new Vector3();
+  const label = (on: boolean) => {
+    const [w, h] = [innerWidth, innerHeight];
+    const spots = tags.map((tag) => {
+      tag.anchor.getWorldPosition(spot).project(world.camera);
+      return { ...tag, x: (spot.x * 0.5 + 0.5) * w, y: (0.5 - spot.y * 0.5) * h };
+    });
+    spots.sort((a, b) => a.y - b.y);
+    let last = 0;
+    spots.forEach(({ li, g, path, dot, x, y }, i) => {
+      li.classList.toggle('on', on);
+      g.classList.toggle('on', on);
+      li.style.transitionDelay = path.style.transitionDelay = `${on ? i * 0.07 : 0}s`;
+      const left = w * 0.845;
+      const row = Math.max(y - h * 0.03, last + h * 0.068);
+      last = row;
+      path.setAttribute('d', `M${x} ${y} L${left - 58} ${row} L${left - 14} ${row}`);
+      dot.setAttribute('cx', String(x));
+      dot.setAttribute('cy', String(y));
+      li.style.transform = `translate(${left}px, ${row}px) translateY(-50%)`;
+    });
+  };
+
+  /* loop */
+  const intro = { lit: 0, env: 0, rise: 1, light: 0, led: 0 };
+  let t = 0;
+  let last = performance.now();
+  let clock = 0;
+  const page = new Spring(0, 8.5);
+  const screen = new Spring(0, 9.5);
+  const knob = new Spring(0, 15, 0.62);
+
+  /** Shrinks the picture on slow cards, and takes it back if that did not make it faster. */
+  const times: number[] = [];
+  let before = 0;
+  let settled = false;
+  const adapt = (ms: number) => {
+    if (settled || times.push(ms) < 90) return;
+    const mid = times.sort((a, b) => a - b)[45]!;
+    times.length = 0;
+    if (before && mid > before * 0.88) {
+      quality--;
+      settled = true;
+    } else if (mid > 21 && quality < ratios.length - 1) {
+      before = mid;
+      quality++;
+    } else {
+      before = 0;
+      return;
+    }
+    world.size(innerWidth, innerHeight, ratios[quality]!);
+  };
+
+  const step = (dt: number) => {
+    clock += dt;
+    const target = clamp(lenis.scroll / innerHeight, 0, total - 1);
+    const before = t;
+    t = calm || Math.abs(target - t) > 14 ? target : t + (target - t) * (1 - Math.exp(-dt * 8));
+    tl.time(t);
+    frames.update(t, dt > 0 ? (t - before) / dt : 0);
+
+    const i = productAt(t);
+    const live: State = { ...s };
+
+    const list = t < at.stack ? Math.floor(clock / 2.1) % count : 0;
+    world.screen.drawHome(list);
+
+    const wanted = t > at.proof + 0.5 ? count + 2 : i >= 0 ? i + 2 : t > at.proof - 0.3 ? count + 1 : s.page;
+    if (s.wall * s.lit < 0.02) page.jump(wanted);
+    live.page = page.to(wanted, dt);
+
+    const shown = i >= 0 ? i + 1 : s.screen;
+    live.screen = i >= 0 || Math.abs(screen.value - shown) > 0.02 ? screen.to(shown, dt) : (screen.jump(shown), shown);
+
+    if (t > at.stack && t < at.backend) film(3);
+    for (let k = 0; k < count; k++) if (Math.abs(t - at.products - k - 0.3) < 1.5) film(k);
+
+    const notch =
+      t < at.stack ? Math.floor(clock / 2.1) : i >= 0 ? i : t < at.work ? t * 1.2 : t > at.proof - 0.3 ? count - 1 : 0;
+    live.knob = knob.to(notch / count, dt);
+    live.from = live.knob - 1 / 16;
+    live.to = live.knob + 1 / 16;
+
+    if (t > at.hire - 0.1) {
+      held = clamp(held + (holding ? dt / 1.15 : signed ? 0 : -dt / 0.5));
+      if (held >= 1 && !signed) {
+        signed = true;
+        $('.hold-hint').textContent = 'Signed. Now say hello.';
+        gsap.fromTo('#hire .button.full', { scale: 1.12 }, { scale: 1, duration: 1.1, ease: 'elastic.out(1, 0.4)' });
+      }
+      world.screen.drawSign(held);
+      live.from = 0;
+      live.to = Math.max(held, 0.0001);
+      live.led = 1 + (signed ? 1.6 + Math.sin(clock * 3) * 0.6 : held);
+      live.press = holding ? 1 : 0;
+    }
+
+    /* it never stands completely still */
+    const wide = clamp((s.dist - 16) / 18);
+    const sway = calm ? 0 : 0.25 + wide * 0.75;
+    live.y += Math.sin(clock * 0.75) * 0.13 * wide - intro.rise * 2.4;
+    live.rz += Math.sin(clock * 0.52) * 0.35 * sway;
+    live.ry += Math.sin(clock * 0.37) * 1.1 * sway - intro.rise * 30;
+    live.yaw += eye.x.to(mouse.x, dt) * 2.6 * sway;
+    live.pitch += eye.y.to(mouse.y, dt) * 1.5 * sway;
+    live.turn += eye.x.value * 14;
+    live.lit *= intro.lit;
+    live.env *= intro.env;
+    live.key *= intro.env;
+    live.rim *= intro.env;
+    live.light *= intro.light;
+    live.led *= intro.led;
+
+    live.veil =
+      0.9 * clamp((t - at.stack) * 3) * clamp((at.work - 0.2 - t) * 4) +
+      0.5 * clamp((t - at.proof) * 4) * clamp((at.hire - 0.1 - t) * 4);
+
+    world.draw(live, clock);
+    label(t > at.stack + 0.42 && t < at.interface - 0.36);
+    if (t > at.proof - 2.5 && t < at.hire) void check();
+  };
+
+  const loop = (now: number) => {
+    requestAnimationFrame(loop);
+    if (now - last < 7) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    if (now - last < 200) adapt(now - last);
+    last = now;
+    lenis.raf(now);
+    step(dt);
+  };
+
+  const marks = [...document.querySelectorAll<HTMLAnchorElement>('.bar nav a:not(.button)')];
+  setInterval(() => {
+    const here = t >= at.proof - 0.2 && t < at.hire - 0.2 ? 2 : t >= at.work && t < at.proof ? 1 : t >= at.stack - 0.2 && t < at.work ? 0 : -1;
+    marks.forEach((a, i) => a.classList.toggle('here', i === here));
+  }, 250);
+
+  const id = location.hash.slice(1);
+  if (id && goal[id] !== undefined) {
+    travel(id, true);
+    t = goal[id]!;
+  }
+  tl.time(at.interface);
+  await world.warm(s);
+  tl.time(t);
+  step(0.016);
+  root.classList.add('ready');
+  if (calm) Object.assign(intro, { lit: 1, env: 1, rise: 0, light: 1, led: 1 });
+  else {
+    gsap
+      .timeline({ delay: 0.25 })
+      .to(intro, { lit: 1, duration: 1.7, ease: 'power2.inOut' }, 0)
+      .to(intro, { env: 1, duration: 2.2, ease: 'power2.out' }, 0.45)
+      .to(intro, { rise: 0, duration: 2.6, ease: 'expo.out' }, 0.45)
+      .to(intro, { light: 1, duration: 0.7, ease: 'power1.in' }, 1.25)
+      .to(intro, { led: 1, duration: 0.6 }, 1.6);
+  }
+  requestAnimationFrame(loop);
+
+  if (import.meta.env.DEV) {
+    Object.assign(window, {
+      world,
+      ready: true,
+      /** draws the page as it looks after standing at t for a while */
+      view({ at: when, wait = 3, scene }: { at?: number; wait?: number; scene?: string }) {
+        Object.assign(intro, { lit: 1, env: 1, rise: 0, light: 1, led: 1 });
+        const to = scene ? goal[scene]! : when!;
+        lenis.scrollTo(to * innerHeight, { immediate: true, force: true });
+        t = to;
+        for (let k = 0; k < wait * 30; k++) step(1 / 30);
+        gsap.ticker.tick();
+      },
+    });
+  }
+}
+
+begin().catch((e) => {
+  console.error(e);
+  root.classList.remove('js', 'staged');
+});

@@ -1,336 +1,140 @@
-import { allReady, openContext, type GL } from './gl/context.ts';
-import { Develop } from './gl/develop.ts';
-import { Field, type Shot } from './gl/field.ts';
-import { Camera, add, clamp, mix, mix3, scale, settle, smooth, type Vec3, type View } from './gl/math.ts';
-import type { Frame, Hand, Rig, Scene } from './scenes/scene.ts';
-import type { Lettering } from './ui/lettering.ts';
+import gsap from 'gsap';
+import { products } from './data/facts.ts';
+import { start, type State } from './scene/world.ts';
 
-export interface Page {
-  width: number;
-  height: number;
-  scale: number;
+const count = products.length;
+
+/** Length of every scene, in screens of scrolling. */
+export const plan = {
+  hero: 1.15,
+  stack: 1.6,
+  interface: 1.5,
+  backend: 1.5,
+  chip: 1.4,
+  crypto: 1.4,
+  coil: 1.5,
+  work: 1.4,
+  products: count,
+  proof: 1.7,
+  hire: 2.1,
+};
+export type Scene = keyof typeof plan;
+
+const names = Object.keys(plan) as Scene[];
+
+/** Where every scene begins. */
+export const at = names.reduce(
+  (all, name, i) => {
+    const before = names[i - 1];
+    all[name] = before ? all[before] + plan[before] : 0;
+    return all;
+  },
+  {} as Record<Scene, number>,
+);
+
+export const total = at.hire + plan.hire;
+
+/** Camera of the first screen and of every product: the light wall is hung for this view. */
+export const front = { yaw: 0, pitch: 3, dist: 37, tx: 0, ty: 0.5, tz: 0, shift: 0, fov: 27 };
+
+const stand: Partial<State> = { x: 4.7, y: -1.45, z: 0, rx: -5, ry: -24, rz: 0.6, env: 1.22, key: 1.35 };
+/** further back, so the headline keeps its last letters */
+const greet: Partial<State> = { x: 8.5, y: -2.1, z: -6, rx: -5, ry: -25, rz: 0.6, env: 1.3, key: 1.45 };
+
+/** The whole camera journey as one timeline; its time is the scroll position in screens. */
+export function compose() {
+  const s: State = { ...start, ...front, ...greet, turn: -14, aperture: 10, focus: -1 };
+  const tl = gsap.timeline({ paused: true });
+  const move = (when: number, length: number, to: Partial<State>, ease = 'power2.inOut') =>
+    tl.to(s, { ...to, duration: length, ease }, when);
+  const drift = (when: number, length: number, to: Partial<State>) => move(when, length, to, 'none');
+
+  /* the device lies down and comes apart */
+  drift(0, 0.5, { ry: -17, turn: 4 });
+  move(0.4, 0.8, { wall: 0, bloom: 0.17 }, 'power1.in');
+  move(0.5, 1.25, { rx: -90, ry: 0, rz: 0, x: 0, y: 3, z: 0, yaw: 33, ty: 5.2, pitch: 13, dist: 50, shift: 0.13, halo: 1.5 });
+  move(0.8, 1.2, { open: 1 }, 'power1.inOut');
+  move(0.6, 1.15, { turn: 62, env: 1.25, key: 1.25, light: 1.1 });
+  drift(1.95, 0.45, { yaw: 26, turn: 74, dist: 49 });
+
+  /* the display turns to the reader */
+  const a = at.interface;
+  move(a - 0.4, 0.9, { face: 17, keys: 17, dial: 15, glass: -2.55, glassDown: 1.35 });
+  move(a - 0.35, 0.95, { yaw: -17, pitch: 26, dist: 27, tx: -1.9, ty: 7.9, tz: 0, shift: 0.215, turn: 8, aperture: 110 });
+  move(a - 0.2, 0.85, { viewTilt: 42 });
+  move(a - 0.2, 0.6, { screen: 2 }, 'power3.inOut');
+  drift(a + 0.6, 0.5, { yaw: -9, pitch: 23, dist: 25.6, turn: 24 });
+  move(a + 0.6, 0.45, { screen: 4 }, 'power3.inOut');
+
+  /* down to the board */
+  const b = at.backend;
+  move(b - 0.4, 0.8, { panel: 15, glass: 14, glassDown: 0, viewTilt: 20, chip: -1.1, crypto: 13 });
+  move(b - 0.36, 0.95, { yaw: -34, pitch: 23, dist: 13, tx: 0.6, ty: 3.35, tz: 0.1, shift: 0.24, turn: -10, aperture: 120, flow: 4 });
+  drift(b + 0.59, 0.55, { yaw: -22, pitch: 28, dist: 12.2, turn: 8 });
+
+  /* the gold chip */
+  const c = at.chip;
+  move(c - 0.36, 0.9, { yaw: -23, pitch: 31, dist: 9.4, tx: 5.5, ty: 5.25, tz: -1, shift: 0.2, turn: -6, aperture: 95 });
+  move(c - 0.2, 0.75, { chip: 1.3, chipTilt: 20 }, 'power3.inOut');
+  drift(c + 0.55, 0.5, { yaw: -8, pitch: 34, dist: 8.8, turn: 24 });
+
+  /* three dies */
+  const d = at.crypto;
+  move(d - 0.34, 0.8, { chip: -1.1, chipTilt: 0 });
+  move(d - 0.34, 0.9, { yaw: 24, pitch: 40, dist: 10.8, tx: -5.3, ty: 4.75, tz: -0.4, shift: 0.205, turn: 34 });
+  move(d - 0.3, 0.85, { crypto: 0.4, cryptoTilt: 17 }, 'power3.out');
+  drift(d + 0.56, 0.5, { yaw: 10, pitch: 44, dist: 10.1, turn: 8 });
+
+  /* the antenna */
+  const e = at.coil;
+  move(e - 0.4, 0.3, { shade: 0 }, 'none');
+  move(e - 0.36, 0.8, { board: 13, chip: 13, crypto: 13, frame: 15.5, cryptoTilt: 0 });
+  move(e - 0.36, 0.95, { yaw: -20, pitch: 38, dist: 17.6, tx: 0.2, ty: -1.6, tz: 1.0, shift: 0.26, turn: 26, waves: 5, flow: 0, aperture: 80, env: 1, key: 0.55 });
+  drift(e + 0.6, 0.5, { yaw: -7, pitch: 42, dist: 16.6, turn: 48 });
+
+  /* back together, on its feet, wall on */
+  const f = at.work;
+  const home = { dial: 0, keys: 0, glass: 0, face: 0, panel: 0, chip: 0, crypto: 0, board: 0, frame: 0, viewTilt: 0, glassDown: 0 };
+  move(f - 0.4, 0.75, { ...home, waves: 0 }, 'power2.inOut');
+  move(f - 0.4, 0.8, { yaw: 24, pitch: 12, dist: 52, tx: 0, ty: 5, tz: 0, shift: 0, aperture: 0, turn: 60 });
+  move(f, 0.35, { shade: 1 }, 'none');
+  move(f + 0.05, 0.75, { open: 0 });
+  tl.set(s, { page: 1, lit: 0, wall: 1, screen: 0 }, f - 0.05);
+  move(f + 0.4, 0.7, { ...front, ...stand, aperture: 10, halo: 1, light: 1, turn: -10, bloom: 0.2 });
+  move(f + 0.6, 0.55, { lit: 1 }, 'power1.inOut');
+
+  /* seven products, a slightly different angle for each */
+  const g = at.products;
+  const poses: Partial<State>[] = [
+    { ry: -19, rx: -5, dist: 36.4, turn: 8 },
+    { ry: -28, rx: -2, dist: 35.6, turn: -16 },
+    { ry: -14, rx: -8, dist: 36.4, turn: 14 },
+    { ry: -25, rx: 0, dist: 35.6, turn: -6 },
+    { ry: -17, rx: -7, dist: 36.4, turn: 20 },
+    { ry: -29, rx: -3, dist: 35.6, turn: -10 },
+    { ry: -20, rx: -5, dist: 36.4, turn: 6 },
+  ];
+  products.forEach((_, i) => move(g + i - 0.3, 0.95, { ...poses[i % poses.length], screen: i + 1 }, 'sine.inOut'));
+
+  /* the back plate */
+  const h = at.proof;
+  move(h - 0.45, 0.45, { wall: 0 }, 'power1.in');
+  move(h - 0.45, 0.85, { ry: -203, rx: -3, x: 6.3, y: 0.1, ty: 0.3, dist: 38.6, turn: 40, env: 1.35, key: 1.5, screen: count + 1 });
+  drift(h + 0.42, 0.8, { ry: -197, turn: 64 });
+
+  /* the signature */
+  const j = at.hire;
+  tl.set(s, { lit: 0, wall: 1 }, j - 0.36);
+  move(j - 0.4, 1, { ...stand, ry: -381, ty: 0.5, dist: 36.4, turn: 4 });
+  move(j + 0.05, 0.6, { lit: 1 }, 'power1.inOut');
+  drift(j + 0.6, 0.5, { ry: -378, turn: 14 });
+
+  tl.progress(1).progress(0);
+  return { s, tl };
 }
 
-/** Where a big name stands, in pixels. `x` is its left edge or its middle. */
-export interface Stand {
-  x: number;
-  hang: 0 | 0.5;
-  baseline: number;
-  size: number;
-  /** stretch the letters until the name is this wide */
-  width?: number;
+/** Which product the page is on, or -1 outside of them. */
+export function productAt(t: number) {
+  const i = Math.floor(t - at.products + 0.2);
+  return i < 0 || t > at.proof - 0.2 ? -1 : Math.min(count - 1, i);
 }
-
-export interface World {
-  scene: Scene;
-  lettering?: Lettering;
-  stand(page: Page): Stand;
-  section: HTMLElement;
-}
-
-interface Span {
-  top: number;
-  hold: number;
-}
-
-const QUALITY = [
-  { scale: 1, threads: 1024 },
-  { scale: 0.8, threads: 1024 },
-  { scale: 0.66, threads: 512 },
-];
-
-/** Keeps scroll position, pointer and scenes together and draws a frame. */
-export class Director {
-  readonly camera = new Camera();
-  readonly hand: Hand = { at: [0, 0], speed: [0, 0], down: false, here: false };
-  readonly stats = { fps: 60, level: 0 };
-  worlds: World[] = [];
-  time = 0;
-  /** 0..n, whole numbers while a scene holds still */
-  place = 0;
-  onPlace?: (index: number) => void;
-  /** how far the next page has come up, 0..1 */
-  turn = 0;
-  onFrame?: (frames: Frame[], dt: number) => void;
-  /** after the picture is finished, for anything that goes on top */
-  onDrawn?: () => void;
-
-  private readonly gl: GL;
-  private readonly canvas: HTMLCanvasElement;
-  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
-  private field: Field;
-  private readonly develop: Develop;
-  private page: Page = { width: 1, height: 1, scale: 1 };
-  private spans: Span[] = [];
-  private stands: Stand[] = [];
-  private scroll = scrollY;
-  private last = 0;
-  private lean: [number, number] = [0, 0];
-  private wind: [number, number] = [0, 0];
-  private kick = 0;
-  private kickAt: Vec3 = [0, 0, 0];
-  private flash = 0;
-  private slow = 0;
-  private counted = 0;
-  private index = -1;
-  private holding: Scene | null = null;
-  private stamp = 0;
-
-  static open(canvas: HTMLCanvasElement) {
-    const gl = openContext(canvas);
-    return gl && new Director(gl, canvas);
-  }
-
-  private constructor(gl: GL, canvas: HTMLCanvasElement) {
-    this.gl = gl;
-    this.canvas = canvas;
-    this.field = new Field(gl, QUALITY[0]!.threads, 256);
-    this.develop = new Develop(gl);
-  }
-
-  get context() {
-    return this.gl;
-  }
-
-  start(worlds: World[]) {
-    this.worlds = worlds;
-    this.measure();
-    this.listen();
-    this.last = performance.now();
-    requestAnimationFrame(this.tick);
-  }
-
-  /** A jolt that travels out from a point, with a flash of light. */
-  jolt(where: Vec3, strength: number) {
-    this.kick = this.calm.matches ? 0 : strength;
-    this.kickAt = where;
-    this.flash = this.calm.matches ? 0 : 1;
-  }
-
-  /** Shows the inside of the threads where an element is on the page. */
-  peek(which: 'place' | 'speed', box: DOMRect, show: number) {
-    const { scale, height } = this.page;
-    const at = [box.left, height - box.bottom, box.width, box.height].map((v) => Math.round(v * scale));
-    if (which === 'place') this.develop.peek(this.field.insides.place, at, 0.7, 1, show);
-    else this.develop.peek(this.field.insides.speed, at, 9, 0, show);
-  }
-
-  get threads() {
-    return this.field.threads;
-  }
-
-  /** How far a stage is from the top of the window: 0 while it holds, less once it scrolls away. */
-  stageTop(index: number) {
-    const { top, hold } = this.spans[index]!;
-    return scrollY < top ? top - scrollY : Math.min(0, top + hold - scrollY);
-  }
-
-  readonly measure = () => {
-    const before = this.spans, at = before.length ? this.locate() : null;
-    this.page = { width: document.documentElement.clientWidth, height: innerHeight, scale: Math.min(devicePixelRatio, 2) };
-    this.spans = this.worlds.map(({ section }) => {
-      const top = section.getBoundingClientRect().top + scrollY;
-      return { top, hold: Math.max(1, section.offsetHeight - innerHeight) };
-    });
-    // Every section is as tall as the window makes it. Whoever resizes it stays where they were.
-    if (at && before[at.i]!.top !== this.spans[at.i]!.top) {
-      const { top, hold } = this.spans[at.i]!;
-      this.scroll = top + at.local * hold + at.past * this.page.height;
-      scrollTo({ top: this.scroll, behavior: 'instant' });
-    }
-    this.stands = this.worlds.map((world) => world.stand(this.page));
-    this.stands.forEach(({ width, size }, i) => width && this.worlds[i]!.lettering?.fit(width / size + 0.09));
-  };
-
-  private listen() {
-    new ResizeObserver(this.measure).observe(document.body);
-    addEventListener('resize', this.measure);
-    const move = (e: PointerEvent) => {
-      const { hand, page } = this;
-      const at: [number, number] = [(e.clientX / page.width) * 2 - 1, 1 - (e.clientY / page.height) * 2];
-      const dt = clamp((e.timeStamp - this.stamp) / 1000, 0.004, 0.1);
-      this.stamp = e.timeStamp;
-      if (hand.here) {
-        hand.speed[0] = mix(hand.speed[0], (at[0] - hand.at[0]) / dt, 0.5);
-        hand.speed[1] = mix(hand.speed[1], (at[1] - hand.at[1]) / dt, 0.5);
-      }
-      hand.at = at;
-      hand.here = true;
-    };
-    addEventListener('pointermove', move, { passive: true });
-    addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || (e.target as Element).closest('a')) return;
-      move(e);
-      this.hand.down = true;
-      const world = this.worlds[Math.round(this.place)];
-      if (world?.scene.press?.(this.frameFor(Math.round(this.place), 0))) {
-        this.holding = world.scene;
-        document.documentElement.classList.add('holding');
-        e.preventDefault();
-      }
-    });
-    const up = () => {
-      this.hand.down = false;
-      document.documentElement.classList.remove('holding');
-      this.holding?.release?.(this.frameFor(Math.round(this.place), 0));
-      this.holding = null;
-    };
-    addEventListener('pointerup', up);
-    addEventListener('pointercancel', up);
-    document.addEventListener('pointerleave', () => (this.hand.here = false));
-  }
-
-  frameFor(index: number, dt: number): Frame {
-    const span = this.spans[index]!;
-    return {
-      time: this.time,
-      dt,
-      local: clamp((this.scroll - span.top) / span.hold),
-      near: 1 - clamp(Math.abs(this.place - index)),
-      hand: this.hand,
-      camera: this.camera,
-    };
-  }
-
-  private locate() {
-    const { spans, scroll, page } = this;
-    let i = 0;
-    while (i < spans.length - 1 && scroll >= spans[i + 1]!.top) i++;
-    const span = spans[i]!;
-    const past = i === spans.length - 1 ? 0 : clamp((scroll - span.top - span.hold) / page.height);
-    return { i, past, local: clamp((scroll - span.top) / span.hold) };
-  }
-
-  private readonly tick = (now: number) => {
-    if (this.gl.isContextLost()) return;
-    requestAnimationFrame(this.tick);
-    this.draw(now);
-  };
-
-  draw(now: number) {
-    const real = (now - this.last) / 1000;
-    this.last = now;
-    const dt = clamp(real, 0.001, 1 / 24);
-    const { worlds, page, hand, calm } = this;
-
-    this.scroll = calm.matches ? scrollY : settle(this.scroll, scrollY, 14, dt);
-    if (Math.abs(this.scroll - scrollY) < 0.5) this.scroll = scrollY;
-    const { i, past } = this.locate();
-    this.place = i + past;
-    const next = Math.min(i + 1, worlds.length - 1);
-    if (!allReady(this.field, this.develop, worlds[i]!.scene.program)) return;
-    // The other scenes are built one at a time while this one plays.
-    worlds.find((w) => !w.scene.program.ready);
-    const blend = past > 0 && worlds[next]!.scene.program.ready ? past : 0;
-    this.turn = blend;
-    this.pace(real);
-    if (!calm.matches) this.time += dt;
-
-    const index = Math.round(this.place);
-    if (index !== this.index) {
-      this.index = index;
-      this.onPlace?.(index);
-    }
-
-    const width = Math.round(page.width * page.scale), height = Math.round(page.height * page.scale);
-    if (this.canvas.width !== width || this.canvas.height !== height) {
-      this.canvas.width = width;
-      this.canvas.height = height;
-    }
-    const drawn = page.scale * QUALITY[this.stats.level]!.scale;
-    this.develop.resize(Math.round(page.width * drawn), Math.round(page.height * drawn));
-
-    const [A, B] = [worlds[i]!.scene, worlds[next]!.scene];
-    const ease = smooth(0, 1, blend);
-    this.lean = [settle(this.lean[0], hand.at[0], 2.5, dt), settle(this.lean[1], hand.at[1], 2.5, dt)];
-    const frames = [this.frameFor(i, dt), this.frameFor(next, dt)] as const;
-    this.look(mixView(A.view(frames[0]), blend ? B.view(frames[1]) : null, ease), width / height);
-
-    this.field.aim(0, A.program, { ...A.update(frames[0]) });
-    if (blend) this.field.aim(1, B.program, { ...B.update(frames[1]) });
-
-    const gust = calm.matches ? 0 : 7;
-    this.wind = [settle(this.wind[0], clamp(hand.speed[0], -9, 9) * gust, 18, dt), settle(this.wind[1], clamp(hand.speed[1], -9, 9) * gust, 18, dt)];
-    hand.speed = [hand.speed[0] * Math.exp(-9 * dt), hand.speed[1] * Math.exp(-9 * dt)];
-    const loose = Math.sin(Math.PI * blend);
-    this.field.step(dt, this.time, blend, this.camera, {
-      pointer: hand.at,
-      wind: [this.wind[0], this.wind[1], this.holding ? 0 : 26, 0.2],
-      kick: this.kick,
-      kickAt: this.kickAt,
-      stiff: calm.matches ? 900 : mix(95, 46, loose),
-    });
-    this.kick = 0;
-    this.flash *= Math.exp(-5.5 * dt);
-
-    const rig = mixRig(A.rig, B.rig, ease);
-    const shot: Shot = {
-      camera: this.camera,
-      focus: rig.focus,
-      lens: rig.lens,
-      light: rig.light,
-      sheen: rig.sheen,
-      grains: rig.grains,
-      flow: rig.flow,
-      floor: rig.floorY,
-    };
-    this.field.draw(this.develop.sharp, shot, this.time, false);
-    if (A.look.floor > 0 || (blend && B.look.floor > 0)) this.field.draw(this.develop.mirror, shot, this.time, true);
-
-    const captions = [i, next].map((n, slot) => {
-      const world = worlds[n]!;
-      const { x, hang, baseline, size } = this.stands[n]!, letters = world.lettering ?? worlds[0]!.lettering!;
-      const show = world.lettering && (slot === 0 || n !== i) ? 1 : 0;
-      if (show) letters.place(x - (hang * letters.ems + (1 - 2 * hang) * letters.bearing) * size, baseline + this.stageTop(n), size, page);
-      return { texture: letters.texture, box: letters.box, show };
-    }) as [never, never];
-
-    const horizon = 0.5 + 0.5 * this.camera.project([0, rig.floorY, 0])[1];
-    this.develop.show([A.look, B.look], width, height, { time: this.time, turn: blend, flash: this.flash, floorAt: horizon + 0.1, captions });
-    this.onDrawn?.();
-    this.onFrame?.(blend ? [...frames] : [frames[0]], dt);
-
-    const near = worlds[index]!.scene;
-    const cursor = (this.holding ?? near).cursor?.(frames[index === i ? 0 : 1]) ?? '';
-    if (document.body.style.cursor !== cursor) document.body.style.cursor = cursor;
-  }
-
-  /** Turns the camera a little toward the pointer. */
-  private look(view: View, aspect: number) {
-    const [x, y] = this.lean;
-    this.camera.set(view, aspect);
-    const { right, up } = this.camera;
-    const reach = 0.045 * Math.hypot(...(view.eye.map((v, k) => v - view.aim[k]!) as Vec3));
-    this.camera.set({ ...view, eye: add(view.eye, add(scale(right, x * reach), scale(up, y * reach * 0.6))) }, aspect);
-  }
-
-  /** Steps the resolution down when frames keep arriving late. */
-  private pace(real: number) {
-    if (real < 1e-3 || real > 0.25) return;
-    this.stats.fps = mix(this.stats.fps, 1 / real, 0.05);
-    this.counted++;
-    if (this.counted < 50) return;
-    this.slow = clamp(this.slow + (real > 1 / 42 ? 1 : -0.6), 0, 60);
-    if (this.slow < 45 || this.stats.level >= QUALITY.length - 1) return;
-    this.stats.level++;
-    this.slow = 0;
-    this.counted = 0;
-    const { threads } = QUALITY[this.stats.level]!;
-    if (threads !== this.field.threads) this.field = new Field(this.gl, threads, 256);
-  }
-}
-
-const mixView = (a: View, b: View | null, t: number): View =>
-  b && t > 0
-    ? { eye: mix3(a.eye, b.eye, t), aim: mix3(a.aim, b.aim, t), fov: mix(a.fov, b.fov, t), shift: [mix(a.shift[0], b.shift[0], t), mix(a.shift[1], b.shift[1], t)] }
-    : a;
-
-const blendAll = <T extends object>(a: T, b: T, t: number): T =>
-  Object.fromEntries(
-    Object.entries(a).map(([key, from]) => {
-      const to = (b as Record<string, unknown>)[key];
-      return [key, Array.isArray(from) ? from.map((v, k) => mix(v, (to as number[])[k]!, t)) : mix(from as number, to as number, t)];
-    }),
-  ) as T;
-
-const mixRig = (a: Rig, b: Rig, t: number) => (t > 0 ? blendAll(a, b, t) : a);

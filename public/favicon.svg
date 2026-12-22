@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <linearGradient id="s" gradientUnits="userSpaceOnUse" x1="9" y1="23" x2="23" y2="9">
-    <stop offset=".2" stop-color="#ff5a1f"/>
-    <stop offset=".8" stop-color="#1fb0f2"/>
-  </linearGradient>
-  <path d="M9 23C11 14 21 18 23 9" fill="none" stroke="url(#s)" stroke-width="3.4"/>
-  <circle cx="8.6" cy="23.4" r="7.1" fill="#ff5a1f"/>
-  <circle cx="23.4" cy="8.6" r="7.1" fill="#1fb0f2"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#0f151d"/><circle cx="32" cy="32" r="19" fill="none" stroke="#f2c07c" stroke-width="5"/><circle cx="32" cy="32" r="8.5" fill="#f1ebe1"/><rect x="29.7" y="9" width="4.6" height="12" rx="2.3" fill="#f1ebe1"/></svg>

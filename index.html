@@ -1,96 +1,290 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-finish="graphite">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MezonQuark, web3 developer</title>
-    <meta name="description" content="I'm burak, a web3 developer. I build onchain apps that keep secrets and keep promises: private launches, hidden role games, sealed auctions and an AI treasurer, in Rust, Solidity, Cairo, C and Daml." />
-    <meta name="theme-color" content="#061a6c" />
+    <title>MezonQuark, web3 full-stack developer</title>
+    <meta
+      name="description"
+      content="MezonQuark builds complete onchain products: smart contracts, backend and interface. Seven working products on seven networks, with contracts in six languages."
+    />
     <link rel="canonical" href="https://mezonquark.dev/" />
+    <meta property="og:title" content="MezonQuark, web3 full-stack developer" />
+    <meta property="og:description" content="Smart contracts, backend and interface, built by one developer. Seven working products you can open." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://mezonquark.dev/" />
-    <meta property="og:title" content="MezonQuark, web3 developer" />
-    <meta property="og:description" content="Onchain apps that keep secrets and keep promises. Pull the string." />
     <meta property="og:image" content="https://mezonquark.dev/card.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0a0d12" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/src/fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/src/style.css" />
-    <script>document.documentElement.classList.add('live');</script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "MezonQuark",
+        "jobTitle": "Web3 full-stack developer",
+        "url": "https://mezonquark.dev",
+        "sameAs": ["https://github.com/MezonQuark47", "https://x.com/mezonquark47"]
+      }
+    </script>
+    <script>document.documentElement.classList.add('js')</script>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <canvas id="field" aria-hidden="true"></canvas>
+    <a class="skip" href="#work">Skip to the products</a>
+    <div class="stage" aria-hidden="true">
+      <canvas id="stage"></canvas>
+      <svg class="leads"></svg>
+    </div>
 
-    <header>
-      <a class="mark" href="#top" aria-label="burak, back to the start"><!--mark--></a>
-      <p>
-        <a href="https://github.com/MezonQuark47" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://x.com/mezonquark47" target="_blank" rel="noopener">X</a>
-      </p>
+    <header class="bar">
+      <a class="mark" href="#top">MezonQuark</a>
+      <nav aria-label="Main">
+        <a href="#stack">Stack</a>
+        <a href="#work">Work</a>
+        <a href="#contracts">Contracts</a>
+        <a class="button" href="#hire">Hire me</a>
+      </nav>
     </header>
 
-    <nav class="string" aria-label="On this page">
-      <svg aria-hidden="true">
-        <linearGradient id="tone" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"><stop /><stop /><stop /><stop /></linearGradient>
-        <path stroke="url(#tone)" />
-      </svg>
-      <ol><!--string--></ol>
-    </nav>
-
     <main>
-      <section id="top" class="world hero" data-tone="light" style="--page:#061a6c;--accent:#ff9d7a">
-        <div class="stage">
-          <h1 class="name">MezonQuark</h1>
-          <p class="lead">I'm burak, a web3 developer.<br />I build onchain apps that keep secrets and keep promises.</p>
-          <p class="tale"><span class="whole">Nobody has ever seen a quark on its own. Pull these two apart, or just scroll, and see why.</span><span class="broken">Pull hard enough and the string breaks, and each end comes away with a new partner. These are mine: seven apps on six chains.</span></p>
-          <p class="flat-note">This page draws itself with WebGL 2, and this browser would not let it. Here it is without the moving parts.</p>
-          <p class="gauge" aria-hidden="true"></p>
-          <ol class="pieces">
-            <!--pieces-->
-          </ol>
+      <section id="top" data-scene="hero">
+        <div class="frame low">
+          <h1 class="onwall">Web3 <span class="whole">full-stack</span> developer</h1>
+          <p class="lead" data-lines>
+            I'm MezonQuark. I build complete onchain products: the smart contracts, the backend behind them and the
+            interface people use.
+          </p>
+          <p class="actions" data-rise>
+            <a class="button full" href="#hire">Hire me</a>
+            <a class="link" href="#work">See my work</a>
+          </p>
         </div>
       </section>
 
-      <!--work-->
-
-      <section id="tracks" class="world left" data-tone="dark" style="--page:#dfe7e8;--accent:#0f3f8a">
-        <div class="stage">
-          <h2 class="name">Tracks</h2>
-          <div class="part says">
-            <p class="lead">A bubble chamber never shows the particle, only the line it leaves behind.</p>
-            <p class="made">Every line here is one of my commits. It curls left if it added more than it took away, right if not, and the big ones are hard to bend.</p>
-          </div>
-          <div class="bursts" aria-hidden="true"></div>
-          <p class="read picked"></p>
+      <section id="stack" data-scene="stack">
+        <div class="frame">
+          <h2 data-lines>One developer, every layer</h2>
+          <p class="lead" data-lines>
+            A web3 product is a screen, a server and a contract that have to agree with each other. I build all three, so
+            you talk to one person and nothing gets lost between teams.
+          </p>
+          <ul class="tags" data-tags>
+            <li data-part="glass">Interface</li>
+            <li data-part="board">Backend</li>
+            <li data-part="chip">Smart contracts</li>
+            <li data-part="crypto">Cryptography</li>
+            <li data-part="coil">Networks</li>
+          </ul>
         </div>
       </section>
 
-      <section id="burak" class="world left" data-tone="light" style="--page:#061a6c;--accent:#ff9d7a">
-        <div class="stage">
-          <h2 class="name">burak</h2>
-          <div class="part hard">
-            <h3>And this page</h3>
-            <p>There is no library in it and no video. <span class="threads">1,024</span> threads of 256 points each hang on springs, and your graphics card moves all of them, every frame. What you see on the right is what it is thinking.</p>
-            <!--own-->
-          </div>
-          <div class="inside" aria-hidden="true">
-            <figure><div data-inside="place"></div><figcaption>where every point is</figcaption></figure>
-            <figure><div data-inside="speed"></div><figcaption>how fast it is going</figcaption></figure>
-            <p class="stats"></p>
-          </div>
-          <div class="part says">
-            <p class="lead">If you are building something that has to keep a secret, or a promise, I would like to hear about it.</p>
-            <p class="links">
-              <a href="https://x.com/mezonquark47" target="_blank" rel="noopener">Write to me on X</a>
-              <a href="https://github.com/MezonQuark47" target="_blank" rel="noopener">Read my code on GitHub</a>
-            </p>
-          </div>
+      <section id="interface" data-scene="interface">
+        <div class="frame">
+          <h2 data-lines>Interface</h2>
+          <p class="lead" data-lines>
+            People judge a contract by the screen in front of it. I design that screen and code it from an empty file, and
+            no two of my products look alike.
+          </p>
+          <dl class="facts" data-rise>
+            <div><dt>Apps</dt><dd>TypeScript, React, Next.js, Vite</dd></div>
+            <div><dt>Motion and 3D</dt><dd>three.js, WebGL shaders, GSAP</dd></div>
+            <div><dt>Wallets</dt><dd>Ethereum, Solana, Starknet, Canton, Thru</dd></div>
+          </dl>
         </div>
-        <span id="hello"></span>
+      </section>
+
+      <section id="backend" data-scene="backend">
+        <div class="frame">
+          <h2 data-lines>Backend</h2>
+          <p class="lead" data-lines>
+            A contract cannot wake itself up. I write the services that watch the chain, keep the data ready and act on
+            time.
+          </p>
+          <dl class="facts" data-rise>
+            <div><dt>Indexer</dt><dd>turns contract events into live prices, in Hushcurve</dd></div>
+            <div><dt>Keeper</dt><dd>settles auctions once the bidding is over, in Patinaa</dd></div>
+            <div><dt>Resolver</dt><dd>answers questions from price and weather data, in Maybee</dd></div>
+            <div><dt>Bots</dt><dd>take the empty seats and play against you, in Ciphervale</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="smart-contracts" data-scene="chip">
+        <div class="frame">
+          <h2 data-lines>Smart contracts</h2>
+          <p class="lead" data-lines>
+            Six languages so far, because every chain brings its own. The testing stays the same: nothing holds value before
+            I have tried to break it.
+          </p>
+          <dl class="facts" data-rise>
+            <div><dt>Rust</dt><dd>141 tests in Veiling and Maybee</dd></div>
+            <div><dt>Solidity</dt><dd>74 tests in Ballast, with fuzzing and invariants</dd></div>
+            <div><dt>Cairo</dt><dd>44 tests in Hushcurve, some on a copy of the live network</dd></div>
+            <div><dt>C, Daml, Leo</dt><dd>for Thru, Canton and Aleo</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="cryptography" data-scene="crypto">
+        <div class="frame">
+          <h2 data-lines>Cryptography</h2>
+          <p class="lead" data-lines>
+            A blockchain shows everything to everyone. Three of my products keep a secret on it anyway.
+          </p>
+          <dl class="facts" data-rise>
+            <div><dt>ZK</dt><dd>Hushcurve shows every trade and hides who made it</dd></div>
+            <div><dt>FHE</dt><dd>Ciphervale counts votes it cannot read</dd></div>
+            <div><dt>MPC</dt><dd>Veiling finds the fair price without opening a single bid</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="networks" data-scene="coil">
+        <div class="frame">
+          <h2 data-lines>Networks</h2>
+          <p class="lead" data-lines>
+            Seven chains, each with its own rules, learned by shipping something on every one of them.
+          </p>
+          <dl class="facts" data-rise>
+            <div><dt>Today</dt><dd>live on public test networks, free to try</dd></div>
+            <div><dt>Next</dt><dd>an audit, then mainnet</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="work" data-scene="work">
+        <div class="frame low">
+          <h2 class="onwall">7 products</h2>
+          <p class="lead" data-lines>
+            Designed, written and shipped by me, from the first contract to the last pixel. Keep scrolling: every click of
+            the dial opens the next one.
+          </p>
+        </div>
+      </section>
+
+      <section id="products" data-scene="products">
+        <article class="frame low" id="hushcurve">
+          <h3 class="onwall">Hushcurve</h3>
+          <p class="lead" data-lines>Token launches on Starknet where every trade is public and every trader is hidden.</p>
+          <dl class="facts" data-rise>
+            <div><dt>Contract</dt><dd>Cairo. One contract runs every price curve and takes private orders.</dd></div>
+            <div><dt>Backend</dt><dd>An indexer that follows launches and swaps as they happen.</dd></div>
+            <div><dt>Interface</dt><dd>Charts, private balances and trading in Next.js.</dd></div>
+          </dl>
+          <p class="actions" data-rise>
+            <a class="link" href="https://hushcurve.xyz" target="_blank" rel="noopener">Open the app</a>
+            <a class="link" href="https://github.com/MezonQuark47/hushcurve" target="_blank" rel="noopener">Source code</a>
+          </p>
+        </article>
+        <article class="frame low" id="ciphervale">
+          <h3 class="onwall">Ciphervale</h3>
+          <p class="lead" data-lines>A village game of hidden roles. Nobody can look up who the killers are, not even me.</p>
+          <dl class="facts" data-rise>
+            <div><dt>Contract</dt><dd>Solidity on encrypted numbers. It deals the roles and counts the votes blind.</dd></div>
+            <div><dt>Backend</dt><dd>Bots for the empty seats and a faucet for new players.</dd></div>
+            <div><dt>Interface</dt><dd>An illustrated village in React, with a full replay after the game.</dd></div>
+          </dl>
+          <p class="actions" data-rise>
+            <a class="link" href="https://ciphervale.vercel.app" target="_blank" rel="noopener">Open the app</a>
+            <a class="link" href="https://github.com/MezonQuark47/CipherVale" target="_blank" rel="noopener">Source code</a>
+          </p>
+        </article>
+        <article class="frame low" id="veiling">
+          <h3 class="onwall">Veiling</h3>
+          <p class="lead" data-lines>Sealed bid auctions on Solana. Bids stay encrypted and every winner pays the same price.</p>
+          <dl class="facts" data-rise>
+            <div><dt>Contract</dt><dd>A Rust program and the circuits that find the price inside encrypted bids.</dd></div>
+            <div><dt>Backend</dt><dd>A keeper that takes every ended auction to its last payout.</dd></div>
+            <div><dt>Interface</dt><dd>React. Each bid is locked in the browser before it leaves.</dd></div>
+          </dl>
+          <p class="actions" data-rise>
+            <a class="link" href="https://github.com/MezonQuark47/Veiling" target="_blank" rel="noopener">Source code</a>
+          </p>
+        </article>
+        <article class="frame low" id="patinaa">
+          <h3 class="onwall">Patinaa</h3>
+          <p class="lead" data-lines>An NFT market on Thru with fixed prices, offers, auctions, drops and open editions.</p>
+          <dl class="facts" data-rise>
+            <div><dt>Contract</dt><dd>One program in C. The buyer signs an exact price and pays nothing else.</dd></div>
+            <div><dt>Backend</dt><dd>A keeper that settles auctions, plus search and image storage.</dd></div>
+            <div><dt>Interface</dt><dd>Eighteen pages in Next.js, from the 3D front page to the studio.</dd></div>
+          </dl>
+          <p class="actions" data-rise>
+            <a class="link" href="https://patinaa.xyz" target="_blank" rel="noopener">Open the app</a>
+            <a class="link" href="https://github.com/MezonQuark47/patinaa" target="_blank" rel="noopener">Source code</a>
+          </p>
+        </article>
+        <article class="frame low" id="ballast">
+          <h3 class="onwall">Ballast</h3>
+          <p class="lead" data-lines>A treasurer for company cash on Pharos. It pays the bills and has no way to send money elsewhere.</p>
+          <dl class="facts" data-rise>
+            <div><dt>Contract</dt><dd>Solidity. The limits live here, so the agent cannot talk its way past them.</dd></div>
+            <div><dt>Backend</dt><dd>An agent that explains every move and stores the reason on chain.</dd></div>
+            <div><dt>Interface</dt><dd>A treasury desk in Next.js, over a sea drawn in three.js.</dd></div>
+          </dl>
+          <p class="actions" data-rise>
+            <a class="link" href="https://atlantic.pharosscan.xyz/tx/0xddcf132fb8122dee3ff66ef0e3b81fbd68726c54b446e4fa1a772c1dd4f2b0ea" target="_blank" rel="noopener">Its first decision</a>
+            <a class="link" href="https://github.com/MezonQuark47/ballast" target="_blank" rel="noopener">Source code</a>
+          </p>
+        </article>
+        <article class="frame low" id="maybee">
+          <h3 class="onwall">Maybee</h3>
+          <p class="lead" data-lines>A guessing game that teaches kids probability, played for points inside rules their parents set.</p>
+          <dl class="facts" data-rise>
+            <div><dt>Contract</dt><dd>Rust and Anchor. Bedtime is enforced by the program, so the app cannot skip it.</dd></div>
+            <div><dt>Backend</dt><dd>A robot that settles questions from live price and weather data.</dd></div>
+            <div><dt>Interface</dt><dd>A picture book in Next.js whose sky follows the clock.</dd></div>
+          </dl>
+          <p class="actions" data-rise>
+            <a class="link" href="https://maybeee.vercel.app" target="_blank" rel="noopener">Open the app</a>
+            <a class="link" href="https://github.com/MezonQuark47/maybee" target="_blank" rel="noopener">Source code</a>
+          </p>
+        </article>
+        <article class="frame low" id="orvane">
+          <h3 class="onwall">Orvane</h3>
+          <p class="lead" data-lines>Token swaps on Canton from your own wallet, with the price checked again right before you sign.</p>
+          <dl class="facts" data-rise>
+            <div><dt>Contract</dt><dd>Daml. The swap runs through a proxy that both sides sign.</dd></div>
+            <div><dt>Backend</dt><dd>A pricing engine that works out every quote a second time.</dd></div>
+            <div><dt>Interface</dt><dd>Live markets, candles and a portfolio in React and three.js.</dd></div>
+          </dl>
+          <p class="actions" data-rise>
+            <a class="link" href="https://orvane.work" target="_blank" rel="noopener">Open the app</a>
+            <a class="link" href="https://github.com/MezonQuark47/Orvane" target="_blank" rel="noopener">Source code</a>
+          </p>
+        </article>
+      </section>
+
+      <section id="contracts" data-scene="proof">
+        <div class="frame">
+          <h2 data-lines>Check it yourself</h2>
+          <p class="lead" data-lines>
+            These are the contracts behind the products. Your browser is asking each network about them right now.
+          </p>
+          <ul class="ledger" data-rise></ul>
+        </div>
+      </section>
+
+      <section id="hire" data-scene="hire">
+        <div class="frame low">
+          <h2 class="onwall">Hire me</h2>
+          <p class="lead" data-lines>
+            Bring an idea, a half-finished product or a protocol that still needs an app. I can join your team or build it
+            with you from the start.
+          </p>
+          <p class="actions" data-rise>
+            <a class="button full" href="https://x.com/mezonquark47" target="_blank" rel="noopener">Message me on X</a>
+            <a class="link" href="https://github.com/MezonQuark47" target="_blank" rel="noopener">GitHub</a>
+          </p>
+          <p class="hint" data-rise><span class="hold-hint">Or press and hold the dial.</span></p>
+        </div>
       </section>
     </main>
+
+    <div class="finish" role="group" aria-label="Finish"></div>
+    <div class="boot" aria-hidden="true"><i></i></div>
   </body>
 </html>

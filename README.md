@@ -1,46 +1,55 @@
-![Two quarks pulling a string of light tight above the word MezonQuark](public/card.jpg)
-
 # mezonquark.dev
 
-My portfolio, at **[mezonquark.dev](https://mezonquark.dev)**.
+My portfolio, at [mezonquark.dev](https://mezonquark.dev).
 
-A meson is two quarks held together by a string. Pull them apart and the string breaks, and each end comes away with a new partner, which is why nobody has ever seen a quark on its own. On the first screen you can try it. The pieces are seven of my projects, and each one gets a machine of its own further down the page.
+![The first screen: a hardware wallet in front of a wall of light that says Web3 full-stack developer](public/card.jpg)
 
-## How it works
+The whole page is one real time 3D scene. A hardware wallet stands in front of a light wall, and scrolling takes it
+apart. Every layer inside it is a part of my work: interface, backend, smart contracts, cryptography and networks. Then
+it closes again, the dial clicks through my seven products, and the back plate carries the addresses of their
+contracts. While you read them, your browser asks each network if the contract is really there.
 
-The text is plain HTML, written when the page is built. Behind it is one WebGL 2 canvas. No library runs in the browser.
-
-- **Threads.** 1,024 threads of 256 points draw everything. Each point is a small mass on a spring. Places and speeds live in float textures, and the graphics card moves all of them every frame: [`src/gl/field.ts`](src/gl/field.ts).
-- **Scenes.** A scene is a GLSL function, `thread(id, s, place, ink)`, that says where every point would like to be. When you scroll on, the function changes and the same threads find their own way there: [`src/scenes`](src/scenes).
-- **Print.** Threads only leave energy behind. It is developed as light on a dark page and as ink on a pale one, with reflections and glow: [`src/gl/develop.ts`](src/gl/develop.ts).
-- **Names.** The big names are outlines of Mona Sans. Every letter has its own width, and the threads in front of it light it: [`src/ui/lettering.ts`](src/ui/lettering.ts).
-- **Signature.** One pen stroke, set with Hobby's splines, the ones METAFONT uses: [`src/ui/signature.ts`](src/ui/signature.ts).
-
-If frames arrive late, the resolution goes down first and the number of threads after that. Reduced motion is respected, and without WebGL 2 the page is a plain document.
-
-## What is real
-
-- The code on the page comes out of the projects' own repositories, at fixed commits.
-- Every line in Tracks is one of my commits. Point at it to read it, click to open it.
-- The scenes follow the programs they stand for. Hushcurve uses the numbers of its contract, Veiling finds its price the way the circuit does (six rounds here, thirty-two there), and Orvane shuts its gate with the same rule and the same words.
+There are no 3D files in this repository. The device, the circuit board, the chips and the antenna are modelled in
+TypeScript, and the only pictures are screen recordings of the products.
 
 ## Run it
 
-Needs Node 22.18 or later.
-
-```
+```sh
 npm install
-npm run dev      # http://localhost:4747
-npm run build    # checks the types and writes dist/
+npm run dev       # http://localhost:4747
+npm run build     # type check, then a static site in dist
+npm run preview   # serves dist on http://localhost:4748
 ```
 
-The scripts refresh what the page is built from. Their results are committed, so a build never needs them.
+## Where things are
 
-```
-node scripts/tracks.ts     # commits, through the GitHub CLI
-node scripts/excerpts.ts   # pieces of code
-node scripts/letters.ts    # outlines of the big names
-node scripts/fonts.ts      # smaller fonts
-```
+| Path | What it holds |
+| --- | --- |
+| `index.html` | every word on the page |
+| `src/director.ts` | the scroll timeline: how long each scene is and what the camera does |
+| `src/main.ts` | scrolling, pointer, menu and the loop that draws the scene |
+| `src/frames.ts` | text that arrives and leaves with the scroll |
+| `src/chain.ts` | the live contract check |
+| `src/finishes.ts` | the three finishes, one palette each for the page, the metal and the light |
+| `src/data/facts.ts` | products, networks and contract addresses |
+| `src/scene/` | the device, its materials, the light wall, the floor, the display and the picture effects |
+| `public/films/`, `public/screens/` | recordings of the products and their first frames |
 
-Mona Sans and Monaspace are by GitHub, under the SIL Open Font License. The licences are next to the fonts in [`src/fonts`](src/fonts).
+## Add a product
+
+1. Add it to `products` and, if it has a contract, to `contracts` in `src/data/facts.ts`.
+2. Add an `<article>` with the same id to the products section in `index.html`.
+3. Put a silent 1280 by 800 recording in `public/films/<id>.mp4` and its first frame in `public/screens/<id>.webp`.
+4. The dial, the light wall and the length of the scroll follow the list. Only the hidden heading "7 products" and the
+   description in `index.html` are written by hand.
+
+## Browsers
+
+It needs WebGL 2. Without it the same page is shown as a plain document. If the graphics card is slow, the picture gets
+smaller step by step until it runs smoothly. Visitors who ask for less motion get still pictures and no camera sway.
+
+## Built with
+
+[three.js](https://threejs.org), [GSAP](https://gsap.com), [Lenis](https://lenis.dev),
+[Vite](https://vite.dev) and TypeScript. The typefaces are Instrument Sans and Geist Mono, both under the SIL Open Font
+License.

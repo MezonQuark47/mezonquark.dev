@@ -1,0 +1,25 @@
+{
+  "name": "mezonquark.dev",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "devDependencies": {
+    "@fontsource-variable/mona-sans": "^5.3.1",
+    "@fontsource/monaspace-neon": "^5.3.1",
+    "@fontsource/monaspace-radon": "^5.3.1",
+    "@types/node": "^22.20.8",
+    "fontkit": "^3.1.1",
+    "subset-font": "^2.10.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
